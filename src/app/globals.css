@@ -1,0 +1,82 @@
+@layer theme, base, antd, components, utilities;
+@import "tailwindcss";
+@font-face { font-family: 'Vazirmatn'; src: url('/fonts/Vazirmatn.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@theme { --font-sans: 'Vazirmatn', system-ui, sans-serif; --color-brand: #1f4e8c; --color-brand-dark: #163a68; }
+body { font-family: var(--font-sans); font-optical-sizing: auto; background: #f4f6f9; color: #1c2433; }
+/* کلاس‌های مشترک صفحه‌های داخلی — هم‌سبک با توکن‌های Ant Design در src/lib/theme.ts (رنگ اصلی #1f4e8c، گوشه ۸px، ارتفاع کنترل ۳۶px) */
+:root { --ds-primary: #1f4e8c; --ds-primary-hover: #2a62ad; --ds-border: #d9dee7; --ds-border-soft: #e8ebf1; --ds-error: #dc2626; --ds-radius: 8px; }
+.card { background: #fff; border-radius: 12px; border: 1px solid var(--ds-border-soft); box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 1px 6px rgba(15, 23, 42, .04); padding: 1.1rem 1.2rem; }
+.btn, .btn-ghost, .btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 36px; padding: 0 1rem; border-radius: var(--ds-radius); font-size: .88rem; line-height: 1.5; cursor: pointer; border: 1px solid transparent; transition: background .2s, border-color .2s, color .2s, box-shadow .2s; }
+.btn:focus-visible, .btn-ghost:focus-visible, .btn-danger:focus-visible { outline: 2px solid var(--ds-primary-hover); outline-offset: 2px; }
+.btn { background: var(--ds-primary); color: #fff; font-weight: 500; box-shadow: 0 2px 0 rgba(31, 78, 140, .1); }
+.btn:hover { background: var(--ds-primary-hover); }
+.btn-ghost { background: #fff; border-color: var(--ds-border); color: #1c2433; }
+.btn-ghost:hover { border-color: var(--ds-primary-hover); color: var(--ds-primary-hover); }
+.btn-danger { background: #fff; border-color: #f2b4b4; color: var(--ds-error); }
+.btn-danger:hover { background: #fef2f2; border-color: var(--ds-error); }
+.inp { width: 100%; min-height: 36px; border-radius: var(--ds-radius); border: 1px solid var(--ds-border); background: #fff; padding: .35rem .75rem; font-size: .88rem; line-height: 1.7; transition: border-color .2s, box-shadow .2s; }
+.inp:hover { border-color: var(--ds-primary-hover); }
+.inp:focus { outline: none; border-color: var(--ds-primary); box-shadow: 0 0 0 3px rgba(31, 78, 140, .14); }
+textarea.inp { padding-block: .5rem; }
+.lbl { display: block; font-size: .8rem; color: #475569; margin-bottom: .3rem; font-weight: 500; }
+.th { text-align: start; font-size: .78rem; font-weight: 600; color: #475569; padding: .65rem .75rem; border-bottom: 1px solid var(--ds-border-soft); background: #f8fafc; white-space: nowrap; }
+.td { padding: .65rem .75rem; border-bottom: 1px solid #f0f2f6; vertical-align: top; font-size: .88rem; }
+tbody tr:hover > .td { background: #fafbfd; }
+a.text-brand { color: var(--ds-primary); } a.text-brand:hover { color: var(--ds-primary-hover); }
+
+/* top-menu drop-downs: open on hover or keyboard/touch focus */
+.navmenu { display: none; }
+.navgrp:hover > .navmenu, .navgrp:focus-within > .navmenu { display: block; }
+.navpanel { background: #fff; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.25rem 0; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); }
+.navpanel a { display: block; padding: 0.5rem 1rem; white-space: nowrap; }
+.navpanel a:hover { background: #f1f5f9; }
+
+/* ===== public pages (landing / auth) ===== */
+.land-auth-bg { background: radial-gradient(1200px 600px at 80% -10%, #1f4e8c33, transparent), linear-gradient(160deg, #eaf0f9, #f7f9fc); }
+
+/* تقویم جلالی کنار فیلدهای تاریخ */
+.jd { position: relative; display: block; }
+.jd > .inp, .jd > input { padding-left: 2.4rem; }
+.jd-btn { position: absolute; inset-block: 0; left: 0; width: 2.3rem; display: grid; place-items: center; color: #64748b; background: none; border: 0; cursor: pointer; border-start-start-radius: 8px; border-end-start-radius: 8px; }
+.jd-btn:hover { color: var(--ds-primary); background: #f1f5f9; } .jd-btn:disabled { opacity: .4; cursor: default; }
+.jd-pop { position: fixed; z-index: 2000; width: 272px; background: #fff; border: 1px solid var(--ds-border); border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, .18); padding: .6rem; font-size: .85rem; }
+.jd-head { display: flex; align-items: center; justify-content: space-between; gap: .2rem; margin-bottom: .4rem; }
+.jd-head button, .jd-foot button { border: 0; background: none; cursor: pointer; border-radius: 8px; padding: .25rem .6rem; color: #334155; }
+.jd-head button:hover, .jd-foot button:hover { background: #eef2f7; color: var(--ds-primary); }
+.jd-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.jd-week span { color: #64748b; font-size: .75rem; padding: .25rem 0; }
+.jd-grid button { border: 0; background: none; cursor: pointer; border-radius: 8px; aspect-ratio: 1; display: grid; place-items: center; color: #1c2433; }
+.jd-grid button:hover { background: #eef2f7; } .jd-grid button.fri { color: #dc2626; }
+.jd-grid button.today { box-shadow: inset 0 0 0 1px var(--ds-primary); } .jd-grid button.sel { background: var(--ds-primary); color: #fff; }
+.jd-foot { display: flex; justify-content: space-between; margin-top: .4rem; border-top: 1px solid var(--ds-border-soft); padding-top: .4rem; }
+
+
+/* ---- گزارش استاندارد: صفحه‌ی چاپی A4 ---- */
+.rpt-kpi { border: 1px solid var(--ds-border, #d5dce8); border-radius: 8px; padding: .5rem .75rem; background: #fff; }
+.rpt-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.rpt-table th { background: #1f4e8c; color: #fff; padding: 5px 6px; text-align: right; font-weight: 500; }
+.rpt-table td { padding: 4px 6px; border-bottom: 1px solid #e3e8f0; }
+.rpt-table th.num, .rpt-table td.num { text-align: center; }
+.rpt-table tfoot td { background: #f1f5fb; font-weight: 700; }
+/* ---- فهرست فاکتورها ---- */
+.rb { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 0 .55rem; font-size: .74rem; border: 1px solid var(--ds-border); border-radius: 6px; background: #fff; color: #1c2433; cursor: pointer; white-space: nowrap; line-height: 1.4; }
+.rb:hover { border-color: var(--ds-primary-hover); color: var(--ds-primary-hover); }
+.rb.off { opacity: .4; cursor: not-allowed; pointer-events: none; }
+.rb.red { color: var(--ds-error); }
+.rb.red:hover { border-color: var(--ds-error); background: #fef2f2; }
+.inv-chip { display: inline-flex; align-items: center; padding: 0 .5rem; min-height: 24px; font-size: .72rem; border-radius: 6px; white-space: nowrap; }
+.inv-row { cursor: pointer; }
+.inv-row:hover td { background: #f8fafc; }
+.inv-row.sel td { background: #eff6ff; }
+.inv-row.dim td { color: #94a3b8; }
+
+@media print {
+  @page { size: A4; margin: 14mm 12mm 16mm; @bottom-center { content: "صفحه " counter(page) " از " counter(pages); font-size: 9pt; color: #51607a; } }
+  .ant-layout-header, .ant-layout-footer, .ant-alert { display: none !important; }
+  .ant-layout, .ant-layout-content { background: #fff !important; padding: 0 !important; }
+  body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rpt-table thead { display: table-header-group; }
+  .rpt-table tr { break-inside: avoid; }
+  .rpt-sum, .rpt-notes { break-inside: avoid; }
+  .rpt-foot { justify-content: space-between; border-top: 1px solid #d5dce8; margin-top: 10px; padding-top: 4px; font-size: 9pt; color: #51607a; }
+}

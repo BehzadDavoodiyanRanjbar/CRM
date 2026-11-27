@@ -1,0 +1,2 @@
+ALTER TABLE [tax_settings] ADD [timeout_sec] int NOT NULL CONSTRAINT [tax_settings_timeout_sec_default] DEFAULT ((60));--> statement-breakpoint
+ALTER TABLE [tax_settings] ADD [connect_retries] int NOT NULL CONSTRAINT [tax_settings_connect_retries_default] DEFAULT ((3));

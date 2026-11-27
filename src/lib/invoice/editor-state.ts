@@ -1,0 +1,5 @@
+export interface EditorItem { sstid: string; sstt: string; mu: string; am: string; fee: string; dis: string; vra: string; odr: string; olr: string; refSstid: string }
+export interface EditorState { customerId: string; dateJalali: string; timeHM: string; serialNo: string; inty: number; inp: number; ins: number; setm: number; cap: string; insp: string; refInvoiceId: string; refTaxId: string; notes: string; projectId: string; contractId: string; extra: Record<string, string>; items: EditorItem[]; payments: EditorPayment[] }
+export const emptyItem = (vra: string, sstid = ''): EditorItem => ({ sstid, sstt: '', mu: '', am: '1', fee: '', dis: '', vra, odr: '', olr: '', refSstid: '' });
+export interface EditorPayment { iinn: string; acn: string; trmn: string; trn: string; pcn: string; pid: string; pmt: string; pv: string; dateJalali: string; timeHM: string }
+export const emptyPayment = (dateJalali = ''): EditorPayment => ({ iinn: '', acn: '', trmn: '', trn: '', pcn: '', pid: '', pmt: '', pv: '', dateJalali, timeHM: '12:00' });

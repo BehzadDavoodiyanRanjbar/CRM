@@ -1,0 +1,391 @@
+// SQLite now, PostgreSQL-compatible: "enums" are plain strings validated by Zod,
+// JSON is stored as serialized String, no SQLite-only features.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Tenancy & identity ----------
+
+model Tenant {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  active      Boolean  @default(true)
+  // JSON: { "<weightGroup>": number } progress weights; empty = defaults
+  weightsJson String   @default("{}")
+  createdAt   DateTime @default(now())
+
+  users           User[]
+  teams           Team[]
+  teamMembers     TeamMember[]
+  customers       Customer[]
+  contacts        Contact[]
+  customerNotes   CustomerNote[]
+  dossiers        Dossier[]
+  projects        Project[]
+  templateSets    TemplateSet[]
+  checklists      Checklist[]
+  sections        ChecklistSection[]
+  items           ChecklistItem[]
+  evidence        Evidence[]
+  itemEvents      ItemEvent[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  tenantId     String? // null only for PLATFORM_ADMIN
+  username     String   @unique
+  passwordHash String
+  fullName     String
+  // PLATFORM_ADMIN | FIRM_MANAGER | SUPERVISOR | STAFF
+  role         String
+  // job role label used for bulk assignment (e.g. «کارشناس مالیاتی»)
+  jobRole      String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  tenant      Tenant?      @relation(fields: [tenantId], references: [id])
+  memberships TeamMember[]
+  assigned    ChecklistItem[]
+
+  @@index([tenantId])
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id])
+  members  TeamMember[]
+  projects Project[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model TeamMember {
+  id           String  @id @default(cuid())
+  tenantId     String
+  teamId       String
+  userId       String
+  isSupervisor Boolean @default(false)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([tenantId])
+}
+
+// ---------- CRM ----------
+
+model Customer {
+  id           String   @id @default(cuid())
+  tenantId     String
+  name         String
+  nationalId   String?
+  economicCode String?
+  phone        String?
+  address      String?
+  createdAt    DateTime @default(now())
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id])
+  contacts Contact[]
+  notes    CustomerNote[]
+  dossiers Dossier[]
+
+  @@index([tenantId])
+}
+
+model Contact {
+  id         String  @id @default(cuid())
+  tenantId   String
+  customerId String
+  name       String
+  position   String?
+  phone      String?
+  email      String?
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model CustomerNote {
+  id         String   @id @default(cuid())
+  tenantId   String
+  customerId String
+  authorId   String
+  text       String
+  createdAt  DateTime @default(now())
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Dossier {
+  id         String   @id @default(cuid())
+  tenantId   String
+  customerId String
+  // ACCOUNTING | AUDIT | INSURANCE | TAX | OTHER
+  type       String
+  title      String
+  createdAt  DateTime @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  customer Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  projects Project[]
+
+  @@index([tenantId])
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  tenantId    String
+  dossierId   String
+  // Jalali fiscal year entered by the user, e.g. 1403
+  year        Int
+  title       String
+  // Jalali date "1403/01/01"
+  startDate   String
+  teamId      String?
+  createdAt   DateTime @default(now())
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  dossier   Dossier    @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  team      Team?      @relation(fields: [teamId], references: [id])
+  checklist Checklist?
+
+  @@unique([dossierId, year])
+  @@index([tenantId])
+}
+
+// ---------- Template library (global: tenantId null; firm templates: tenantId set) ----------
+
+model TemplateSet {
+  id         String   @id @default(cuid())
+  tenantId   String?
+  // stable key: ACCOUNTING | TAX_AUDIT | SOCIAL_SECURITY | INTERNAL_AUDIT | firm:<slug>
+  key        String
+  name       String
+  // dossier type this set is suggested for (ACCOUNTING|AUDIT|INSURANCE|TAX|OTHER)
+  suggestedFor String?
+  version    Int      @default(1)
+  // FIRM | PRIVATE (firm templates), GLOBAL (imported library)
+  visibility String   @default("GLOBAL")
+  ownerId    String?
+  // JSON: risk method params etc.
+  paramsJson String   @default("{}")
+  sourceFile String?
+  createdAt  DateTime @default(now())
+
+  tenant  Tenant?          @relation(fields: [tenantId], references: [id])
+  modules TemplateModule[]
+
+  @@unique([tenantId, key, version])
+  @@index([tenantId])
+}
+
+model TemplateModule {
+  id          String  @id @default(cuid())
+  tenantId    String?
+  setId       String
+  code        String
+  title       String
+  purpose     String?
+  sources     String?
+  procedure   String?
+  legalBasis  String?
+  riskNote    String?
+  crossRefs   String?
+  // JSON array of {key,label} for per-module extra columns
+  columnsJson String  @default("[]")
+  sortOrder   Int     @default(0)
+
+  set   TemplateSet    @relation(fields: [setId], references: [id], onDelete: Cascade)
+  items TemplateItem[]
+
+  @@index([setId])
+  @@index([tenantId])
+}
+
+model TemplateItem {
+  id           String  @id @default(cuid())
+  tenantId     String?
+  moduleId     String
+  // table/section title inside the module
+  sectionTitle String?
+  // question | form | register | reference
+  sectionKind  String  @default("question")
+  // row | module (derived module-level item for register-only modules)
+  kind         String  @default("row")
+  code         String?
+  title        String
+  subtitle     String?
+  role         String?
+  // «فوری» | «بالا» | «متوسط» | «پایین»
+  priority     String?
+  plannedDay   Int?
+  weightGroup  String?
+  controlLevel Int     @default(1)
+  legalRef     String?
+  // JSON object: values of per-module extra columns, keyed by columnsJson keys
+  extraJson    String  @default("{}")
+  sortOrder    Int     @default(0)
+
+  module TemplateModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([moduleId])
+  @@index([tenantId])
+}
+
+// ---------- Checklists (snapshot copies) ----------
+
+model Checklist {
+  id          String   @id @default(cuid())
+  tenantId    String
+  projectId   String   @unique
+  // DRAFT | PUBLISHED
+  status      String   @default("DRAFT")
+  createdById String
+  createdAt   DateTime @default(now())
+  publishedAt DateTime?
+
+  tenant   Tenant             @relation(fields: [tenantId], references: [id])
+  project  Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sections ChecklistSection[]
+  items    ChecklistItem[]
+
+  @@index([tenantId])
+}
+
+model ChecklistSection {
+  id          String  @id @default(cuid())
+  tenantId    String
+  checklistId String
+  title       String
+  // question | form | register | reference | custom
+  kind        String  @default("question")
+  sourceCode  String?
+  sortOrder   Int     @default(0)
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id])
+  checklist Checklist       @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  items     ChecklistItem[]
+
+  @@index([tenantId])
+  @@index([checklistId])
+}
+
+model ChecklistItem {
+  id          String  @id @default(cuid())
+  tenantId    String
+  checklistId String
+  sectionId   String
+  sortOrder   Int     @default(0)
+
+  // snapshot of template data
+  code        String?
+  title       String
+  subtitle    String?
+  role        String?
+  priority    String?
+  weightGroup String?
+  controlLevel Int    @default(1)
+  legalRef    String?
+  sourceTemplateItemId String?
+  // JSON extra columns copied from the template
+  extraJson   String  @default("{}")
+
+  // planning
+  plannedDay          Int?
+  // Jalali "1403/02/05"; overrides plannedDay-derived date when set
+  plannedDateOverride String?
+  assigneeId          String?
+  // false = draft (hidden from staff inbox)
+  published   Boolean @default(false)
+
+  // execution (input status machine codes: NOT_DONE | IN_PROGRESS | DONE | FOLLOW_UP | HAS_MISMATCH | OUT_OF_CONTRACT; «خارج از قرارداد» is a status, as in file 1)
+  status      String  @default("NOT_DONE")
+  progress    Int     @default(0)
+  doneDate    String?
+  // COMPLETE | INCOMPLETE | null
+  docs        String?
+  amountRial  Float?
+  // NONE | MINOR | MAJOR
+  mismatch    String  @default("NONE")
+  correctiveAction String?
+  notes       String?
+
+  // approvals: PENDING | APPROVED
+  supervisorApproval String @default("PENDING")
+  managerApproval    String @default("PENDING")
+  supervisorApprovedById String?
+  managerApprovedById    String?
+
+  // risk scoring (each 1..5), method decided by checklist source: SS125 | TAX100 | null
+  riskP Int?
+  riskI Int?
+  riskL Int?
+  riskMethod String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant           @relation(fields: [tenantId], references: [id])
+  checklist Checklist        @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  section   ChecklistSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  assignee  User?            @relation(fields: [assigneeId], references: [id])
+  evidence  Evidence[]
+  events    ItemEvent[]
+
+  @@index([tenantId])
+  @@index([checklistId])
+  @@index([assigneeId])
+}
+
+model Evidence {
+  id           String   @id @default(cuid())
+  tenantId     String
+  itemId       String
+  originalName String
+  storedName   String
+  size         Int
+  mime         String?
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id])
+  item   ChecklistItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([itemId])
+}
+
+model ItemEvent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  itemId    String
+  userId    String
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id])
+  item   ChecklistItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([itemId])
+}

@@ -1,0 +1,9 @@
+node_modules/
+.next/
+data/
+.env
+.env.*
+*.log
+*.bak
+crm-backups/
+deploy/mssql-setup.sql

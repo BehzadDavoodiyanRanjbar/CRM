@@ -1,0 +1,1 @@
+ALTER TABLE `tax_settings` ADD `seller_json` text;

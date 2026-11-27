@@ -1,0 +1,71 @@
+{
+  "name": "crm-audit-firms",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/ensure-env.mjs",
+    "dev": "next dev -p 3003",
+    "prebuild": "node scripts/ensure-env.mjs",
+    "build": "next build",
+    "prestart": "node scripts/ensure-env.mjs",
+    "start": "node scripts/start.mjs",
+    "test": "vitest run",
+    "setup": "node scripts/ensure-env.mjs && tsx scripts/setup-db.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "import:templates": "tsx scripts/import-templates.ts",
+    "backup": "tsx scripts/backup.ts",
+    "create-admin": "tsx scripts/create-admin.ts",
+    "test:mssql": "node scripts/test-mssql.mjs",
+    "db:export": "tsx scripts/db-move.ts export",
+    "db:import": "tsx scripts/db-move.ts import",
+    "db:transfer": "tsx scripts/sqlite-to-mssql.ts",
+    "db:transfer:check": "tsx scripts/sqlite-to-mssql.ts --dry",
+    "loadtest": "tsx scripts/loadtest.ts"
+  },
+  "engines": {
+    "node": ">=20 <23"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@ant-design/nextjs-registry": "^1.3.0",
+    "@tanstack/react-table": "^8.21.3",
+    "@types/qrcode": "^1.5.6",
+    "antd": "^6.6.8",
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.0.3",
+    "docx": "^9.5.1",
+    "drizzle-orm": "1.0.0-rc.5",
+    "exceljs": "^4.4.0",
+    "jalaali-js": "^2.0.1",
+    "jose": "^6.2.13",
+    "mssql": "11.0.2",
+    "next": "^15.5.28",
+    "nodemailer": "^10.2.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vazirmatn": "^33.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/mssql": "^9.1.11",
+    "@types/node": "^22.20.5",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "1.0.0-rc.5",
+    "postcss": "^8.5.31",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vitest": "^5.0.5"
+  },
+  "optionalDependencies": {
+    "@types/mailparser": "^3.9.0",
+    "@types/smtp-server": "^3.5.13",
+    "mailparser": "^3.12.4",
+    "smtp-server": "^3.21.0"
+  }
+}

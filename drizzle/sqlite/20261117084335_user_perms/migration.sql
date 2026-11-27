@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `perms_json` text;

@@ -1,0 +1,39 @@
+# اجرا: docker compose up -d --build        (فایل .env کنار همین فایل: MSSQL_SA_PASSWORD, DB_APP_PASSWORD, SESSION_SECRET)
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express        # رایگان، سقف ۱۰ گیگابایت برای هر پایگاه‌داده. برای نسخه‌ی دارای مجوز مقدار را عوض کنید.
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      MSSQL_COLLATION: Persian_100_CI_AS
+    ports: ["127.0.0.1:14330:1433"]   # فقط برای SSMS روی همین سرور؛ پورت ۱۴۳۳ سرور شما آزاد می‌ماند
+    volumes: ["sqldata:/var/opt/mssql"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      retries: 12
+  app:
+    build:
+      context: .
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-bookworm-slim}
+    restart: unless-stopped
+    depends_on: { sqlserver: { condition: service_healthy } }
+    environment:
+      DB_DIALECT: mssql
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DATABASE_URL: mssql://crm_app:${DB_APP_PASSWORD}@sqlserver:1433/CRM?encrypt=false&trustServerCertificate=true
+      TEST_DATABASE_URL: mssql://crm_app:${DB_APP_PASSWORD}@sqlserver:1433/CRM_test?encrypt=false&trustServerCertificate=true
+      SESSION_SECRET: ${SESSION_SECRET}
+      PORT: "3003"
+      UPLOAD_DIR: /data/uploads
+      BACKUP_DIR: /data/backups
+    ports: ["3003:3003"]
+    volumes:
+      - ./data:/data
+      - sqldata:/var/opt/mssql:ro   # برای برداشتن فایل بکاپ SQL Server
+volumes:
+  sqldata:
